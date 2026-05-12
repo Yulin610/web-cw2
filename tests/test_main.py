@@ -86,6 +86,94 @@ class MainCliTests(unittest.TestCase):
 
         self.assertIn("Build failed: boom", output.getvalue())
 
+    def test_rank_requires_loaded_index(self):
+        output = self.run_cli(["rank life love", "exit"])
+        self.assertIn("Index not loaded. Please use 'load' first.", output)
+
+    def test_rank_with_no_arguments(self):
+        fake_index = {"life": {"http://example.com": {"freq": 1, "positions": [0]}}}
+        output = io.StringIO()
+        with patch("builtins.input", side_effect=["load", "rank", "exit"]):
+            with patch("sys.stdout", new=output):
+                with patch("src.main.load_index", return_value=fake_index):
+                    main.main()
+
+        self.assertIn("Please provide one or more words to rank.", output.getvalue())
+
+    def test_rank_successfully(self):
+        fake_index = {
+            "life": {
+                "http://example.com/1": {"freq": 2, "positions": [0, 1]},
+                "http://example.com/2": {"freq": 1, "positions": [0]},
+            },
+        }
+
+        output = io.StringIO()
+        with patch("builtins.input", side_effect=["load", "rank life", "exit"]):
+            with patch("sys.stdout", new=output):
+                with patch("src.main.load_index", return_value=fake_index):
+                    main.main()
+
+        printed = output.getvalue()
+        self.assertIn("results ranked by TF-IDF relevance:", printed)
+        self.assertIn("http://example.com", printed)
+        self.assertIn("score:", printed)
+
+    def test_rank_no_results(self):
+        fake_index = {"life": {"http://example.com": {"freq": 1, "positions": [0]}}}
+
+        output = io.StringIO()
+        with patch("builtins.input", side_effect=["load", "rank unknown", "exit"]):
+            with patch("sys.stdout", new=output):
+                with patch("src.main.load_index", return_value=fake_index):
+                    main.main()
+
+        self.assertIn("No pages found containing any query words.", output.getvalue())
+
+    def test_phrase_requires_loaded_index(self):
+        output = self.run_cli(["phrase good life", "exit"])
+        self.assertIn("Index not loaded. Please use 'load' first.", output)
+
+    def test_phrase_with_no_arguments(self):
+        fake_index = {"life": {"http://example.com": {"freq": 1, "positions": [0]}}}
+        output = io.StringIO()
+        with patch("builtins.input", side_effect=["load", "phrase", "exit"]):
+            with patch("sys.stdout", new=output):
+                with patch("src.main.load_index", return_value=fake_index):
+                    main.main()
+
+        self.assertIn("Please provide a phrase in quotes.", output.getvalue())
+
+    def test_phrase_successfully(self):
+        fake_index = {
+            "good": {"http://example.com": {"freq": 1, "positions": [0]}},
+            "life": {"http://example.com": {"freq": 1, "positions": [1]}},
+        }
+
+        output = io.StringIO()
+        with patch("builtins.input", side_effect=["load", 'phrase "good life"', "exit"]):
+            with patch("sys.stdout", new=output):
+                with patch("src.main.load_index", return_value=fake_index):
+                    main.main()
+
+        printed = output.getvalue()
+        self.assertIn("pages with exact phrase:", printed)
+        self.assertIn("http://example.com", printed)
+
+    def test_phrase_no_results(self):
+        fake_index = {
+            "good": {"http://example.com": {"freq": 1, "positions": [0]}},
+            "life": {"http://example.com": {"freq": 1, "positions": [5]}},
+        }
+
+        output = io.StringIO()
+        with patch("builtins.input", side_effect=["load", 'phrase "good life"', "exit"]):
+            with patch("sys.stdout", new=output):
+                with patch("src.main.load_index", return_value=fake_index):
+                    main.main()
+
+        self.assertIn("No pages found containing the exact phrase.", output.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

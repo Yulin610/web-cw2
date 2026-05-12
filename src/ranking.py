@@ -54,11 +54,14 @@ def calculate_tfidf_score(
 ) -> float:
     """Calculate TF-IDF score for a term in a document.
     
-    Formula: TF-IDF = (1 + log10(tf)) * log10(N / df) / sqrt(doc_length)
+    Formula: TF-IDF = (1 + log10(tf)) * log10(1 + N/df) / sqrt(doc_length)
+    
+    Uses smoothed IDF to avoid zero scores when term appears in all documents.
+    This is the industry-standard approach used by Elasticsearch and Lucene.
     
     Components:
     - TF (Term Frequency): Logarithmically scaled to dampen effect of high frequencies
-    - IDF (Inverse Document Frequency): Boosts rare terms, penalizes common terms
+    - IDF (Inverse Document Frequency): Smoothed to handle common terms gracefully
     - Length Normalization: Prevents bias toward longer documents
     
     Time Complexity: O(1).
@@ -76,11 +79,14 @@ def calculate_tfidf_score(
         >>> calculate_tfidf_score(5, 2, 10, 100)
         0.0769...
     """
-    if term_freq == 0 or doc_freq == 0 or doc_length == 0:
+    if term_freq == 0 or doc_freq == 0 or doc_length == 0 or total_docs == 0:
+        return 0.0
+    
+    if doc_freq > total_docs:
         return 0.0
     
     tf = 1.0 + math.log10(term_freq)
-    idf = math.log10(total_docs / doc_freq)
+    idf = math.log10(1.0 + total_docs / doc_freq)
     length_norm = math.sqrt(doc_length)
     
     return (tf * idf) / length_norm
@@ -123,9 +129,10 @@ def rank_pages(
     if not normalized_words:
         return []
     
-    total_docs = len(set(
-        url for word_postings in index.values() for url in word_postings
-    ))
+    all_urls = set()
+    for word_postings in index.values():
+        all_urls.update(word_postings.keys())
+    total_docs = len(all_urls)
     
     if total_docs == 0:
         return []
@@ -195,12 +202,14 @@ def find_phrase(index: InvertedIndex, phrase: str) -> List[str]:
             return []
         candidate_urls &= set(postings.keys())
     
+    if not candidate_urls:
+        return []
+    
     matching_urls = []
     
     for url in candidate_urls:
-        first_positions = set(first_word_postings[url]["positions"])
+        first_positions = first_word_postings[url]["positions"]
         
-        phrase_found = False
         for start_pos in first_positions:
             matches_phrase = True
             
@@ -213,11 +222,8 @@ def find_phrase(index: InvertedIndex, phrase: str) -> List[str]:
                     break
             
             if matches_phrase:
-                phrase_found = True
+                matching_urls.append(url)
                 break
-        
-        if phrase_found:
-            matching_urls.append(url)
     
     return sorted(matching_urls)
 
