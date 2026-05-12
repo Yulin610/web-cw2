@@ -1,14 +1,16 @@
 # CW2 Python Search Engine
 
-## Current iteration: Phase 2 — Indexing and persistence
+## Current iteration: Phase 3 — Command-line interface
 
-This milestone adds an inverted index over crawled page text and JSON save/load helpers.
+Interactive CLI: `build`, `load`, `print <word>`, `find <words...>`, `exit`.
 
 ### Completed phases
 
 1. **Crawler** (`src/crawler.py`): paginated crawl of [quotes.toscrape.com](https://quotes.toscrape.com/), visible text extraction, politeness delay, retries on request errors.
 
-2. **Indexer** (`src/indexer.py`): tokenization, `{word: {url: {freq, positions}}}` structure, `save_index` / `load_index` / `build_and_save_index`.
+2. **Indexer** (`src/indexer.py`): tokenization, inverted index, JSON persistence.
+
+3. **Search + CLI** (`src/search.py`, `src/main.py`): word lookup with frequencies and positions, multi-word AND search, interactive loop with guards when the index is not loaded.
 
 ### Setup
 
@@ -16,14 +18,10 @@ This milestone adds an inverted index over crawled page text and JSON save/load 
 pip install -r requirements.txt
 ```
 
-### Library usage
+### Run
 
-```python
-from src.crawler import crawl_all_pages
-from src.indexer import build_and_save_index
-
-pages = crawl_all_pages()
-build_and_save_index(pages, "data/index.json")
+```bash
+python src/main.py
 ```
 
-The next phase will add a command-line interface and search helpers.
+The next phase will add automated tests, expanded documentation, and a checked-in sample index file.
