@@ -1,8 +1,14 @@
 # CW2 Python Search Engine
 
-## Current iteration: Phase 1 — Crawler
+## Current iteration: Phase 2 — Indexing and persistence
 
-This milestone adds the crawler for [quotes.toscrape.com](https://quotes.toscrape.com/). It follows pagination, extracts visible text, and enforces a politeness delay between requests.
+This milestone adds an inverted index over crawled page text and JSON save/load helpers.
+
+### Completed phases
+
+1. **Crawler** (`src/crawler.py`): paginated crawl of [quotes.toscrape.com](https://quotes.toscrape.com/), visible text extraction, politeness delay, retries on request errors.
+
+2. **Indexer** (`src/indexer.py`): tokenization, `{word: {url: {freq, positions}}}` structure, `save_index` / `load_index` / `build_and_save_index`.
 
 ### Setup
 
@@ -10,8 +16,14 @@ This milestone adds the crawler for [quotes.toscrape.com](https://quotes.toscrap
 pip install -r requirements.txt
 ```
 
-### Usage (library)
+### Library usage
 
-From the project root, with `PYTHONPATH` including the project directory, you can call `crawl_all_pages()` from `src.crawler` to obtain a mapping of URL to plain text.
+```python
+from src.crawler import crawl_all_pages
+from src.indexer import build_and_save_index
 
-Later phases will add inverted-index construction, JSON persistence, and a command-line interface.
+pages = crawl_all_pages()
+build_and_save_index(pages, "data/index.json")
+```
+
+The next phase will add a command-line interface and search helpers.
