@@ -49,7 +49,7 @@ class MainCliTests(unittest.TestCase):
         printed = output.getvalue()
         self.assertIn("Index built and saved to", printed)
         self.assertIn("Word: life", printed)
-        self.assertIn("Matching pages:", printed)
+        self.assertIn("matching pages:", printed)
         self.assertIn("http://example.com", printed)
 
     def test_find_no_matches(self):

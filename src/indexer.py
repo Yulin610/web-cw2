@@ -1,8 +1,21 @@
-"""Inverted index construction and persistence."""
+"""Inverted index construction and persistence.
+
+This module implements an inverted index with TF-IDF support for relevance ranking.
+The index structure is: {word: {url: {freq: int, positions: list}}}.
+
+Time Complexity Analysis:
+- build_index: O(N*M) where N=number of documents, M=average document length
+- tokenize: O(L) where L=text length
+- save_index: O(K) where K=total index size
+- load_index: O(K) where K=total index size
+
+Space Complexity: O(V*D) where V=vocabulary size, D=number of documents
+"""
 
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 from typing import Dict, List, TypedDict
@@ -11,7 +24,12 @@ WORD_PATTERN = re.compile(r"\b\w+\b")
 
 
 class Posting(TypedDict):
-    """Posting information for one word on one URL."""
+    """Posting information for one word on one URL.
+    
+    Attributes:
+        freq: Term frequency (number of occurrences in document)
+        positions: List of word positions in document (0-indexed)
+    """
 
     freq: int
     positions: List[int]
@@ -19,6 +37,7 @@ class Posting(TypedDict):
 
 InvertedIndex = Dict[str, Dict[str, Posting]]
 UrlTextMap = Dict[str, str]
+DocumentFrequencies = Dict[str, int]
 
 
 def tokenize(text: str) -> List[str]:
